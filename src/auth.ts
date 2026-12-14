@@ -32,6 +32,7 @@ function setCurrentUser(user: User | null | undefined) {
   return next;
 }
 export const googleProvider = 'google';
+export const facebookProvider = 'facebook';
 export function normalizeUser(user: AcademicUser | null) {
   if (!user) return null;
   const avatar: unknown = user.user_metadata?.avatar_url;
@@ -68,9 +69,12 @@ export async function updateProfile(_user: unknown, profile: { displayName: stri
   const { data, error } = await requireSupabase().auth.updateUser({ data: { display_name: profile.displayName } });
   if (error) throw error; setCurrentUser(data.user);
 }
-export async function signInWithPopup(_auth: unknown, provider: 'google') {
+export type SocialProvider = 'google' | 'facebook';
+export async function signInWithPopup(_auth: unknown, provider: SocialProvider) {
+  // Facebook only returns the e-mail when it is requested explicitly.
   const { error } = await requireSupabase().auth.signInWithOAuth({ provider, options: {
-    redirectTo: `${window.location.origin}/`
+    redirectTo: `${window.location.origin}/`,
+    ...(provider === 'facebook' ? { scopes: 'email public_profile' } : {})
   } });
   if (error) throw error;
   return { redirected: true };
