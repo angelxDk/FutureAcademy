@@ -1,5 +1,5 @@
 import { it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { askOwnAi, listOwnAiModels, saveOwnAiSettings, loadOwnAiSettings, forgetAllOwnAiKeys } from '../src/services/ownAi';
+import { askOwnAi, listOwnAiModels, pickModel, saveOwnAiSettings, loadOwnAiSettings, forgetAllOwnAiKeys } from '../src/services/ownAi';
 afterEach(() => vi.unstubAllGlobals());
 const ok = data => ({ ok: true, status: 200, json: async () => data });
 const messages = [{ role: 'system', content: 'Seja tutor.' }, { role: 'user', content: 'Explique' }];
@@ -40,4 +40,9 @@ it('keeps the key on the device only when asked to remember it', () => {
   saveOwnAiSettings('u1', { provider: 'openai', model: 'm', apiKey: 'sk', remember: true });
   expect(loadOwnAiSettings('u1')).toMatchObject({ apiKey: 'sk', remember: true });
   expect(loadOwnAiSettings('u2')).toBeNull();
+});
+it('picks a light model the key can use', () => {
+  expect(pickModel('openai', ['gpt-5', 'gpt-5-mini'], 'x')).toBe('gpt-5-mini');
+  expect(pickModel('anthropic', ['claude-opus-9', 'claude-haiku-9'], 'x')).toBe('claude-haiku-9');
+  expect(pickModel('gemini', [], 'gemini-flash-latest')).toBe('gemini-flash-latest');
 });

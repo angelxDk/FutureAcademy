@@ -2,12 +2,22 @@
 // provider they chose. The key never goes to the Future Academy server, to sync or to backups.
 
 export const OWN_AI_PROVIDERS = [
-  { value: 'openai', title: 'OpenAI (ChatGPT)', model: 'gpt-5-mini', keyHint: 'sk-…', keysUrl: 'https://platform.openai.com/api-keys' },
-  { value: 'anthropic', title: 'Anthropic (Claude)', model: 'claude-haiku-5-5', keyHint: 'sk-ant-…', keysUrl: 'https://console.anthropic.com/settings/keys' },
-  { value: 'gemini', title: 'Google (Gemini)', model: 'gemini-flash-latest', keyHint: 'AIza…', keysUrl: 'https://aistudio.google.com/app/apikey' },
-  { value: 'openrouter', title: 'OpenRouter (vários modelos)', model: 'openrouter/auto', keyHint: 'sk-or-…', keysUrl: 'https://openrouter.ai/keys' },
-  { value: 'groq', title: 'Groq', model: 'llama-3.3-70b-versatile', keyHint: 'gsk_…', keysUrl: 'https://console.groq.com/keys' }
+  { value: 'openai', short: 'ChatGPT', subscription: 'ChatGPT Plus', model: 'gpt-5-mini', keyHint: 'sk-…', keysUrl: 'https://platform.openai.com/api-keys' },
+  { value: 'anthropic', short: 'Claude', subscription: 'Claude Pro', model: 'claude-haiku-5-5', keyHint: 'sk-ant-…', keysUrl: 'https://console.anthropic.com/settings/keys' },
+  { value: 'gemini', short: 'Gemini', tip: 'O Google oferece uma chave gratuita, com limite de uso.', model: 'gemini-flash-latest', keyHint: 'AIza…', keysUrl: 'https://aistudio.google.com/app/apikey' },
+  { value: 'openrouter', short: 'OpenRouter', tip: 'Uma chave para vários modelos.', model: 'openrouter/auto', keyHint: 'sk-or-…', keysUrl: 'https://openrouter.ai/keys' },
+  { value: 'groq', short: 'Groq', tip: 'Tem plano gratuito, com limite de uso.', model: 'llama-3.3-70b-versatile', keyHint: 'gsk_…', keysUrl: 'https://console.groq.com/keys' }
 ];
+
+/** Keeps the chosen model if the key offers it, else a sensible light one from the list. */
+export function pickModel(provider, models, current) {
+  if (!models.length) return current || providerInfo(provider).model;
+  if (models.includes(current)) return current;
+  const fallback = providerInfo(provider).model;
+  if (models.includes(fallback)) return fallback;
+  const light = { openai: /mini/, anthropic: /haiku/, gemini: /flash/ }[provider];
+  return (light && models.filter(m => light.test(m)).sort().at(-1)) || models[0];
+}
 
 const OPENAI_COMPATIBLE = {
   openai: 'https://api.openai.com/v1',
@@ -43,7 +53,7 @@ export function forgetAllOwnAiKeys() {
 
 function friendlyError(status, detail) {
   if (status === 401 || status === 403) return 'A chave foi recusada pelo provedor. Confira se ela está correta e ativa.';
-  if (status === 404) return 'O provedor não encontrou esse modelo. Escolha outro em "Buscar modelos".';
+  if (status === 404) return 'O provedor não encontrou esse modelo. Escolha outro em Modelo.';
   if (status === 429) return 'O provedor recusou por limite de uso ou falta de crédito na sua conta. Confira seu saldo no site do provedor.';
   return `O provedor de IA respondeu com erro${detail ? `: ${String(detail).slice(0, 200)}` : '.'}`;
 }

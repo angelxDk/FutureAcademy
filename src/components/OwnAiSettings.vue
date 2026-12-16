@@ -1,37 +1,67 @@
 <template>
-  <div class="grid gap-3 own-ai">
-    <v-select v-model="ai.ownProvider" :items="OWN_AI_PROVIDERS" item-title="title" item-value="value" label="Provedor da sua IA" variant="outlined" hide-details :disabled="ai.busy" @update:model-value="changeProvider" />
-    <v-text-field v-model="ai.ownKey" :type="showKey ? 'text' : 'password'" :placeholder="provider.keyHint" label="Sua chave de API" variant="outlined" hide-details autocomplete="off" spellcheck="false" :disabled="ai.busy" :append-inner-icon="showKey ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" @click:append-inner="showKey = !showKey" @change="ai.saveOwnAi()" />
-    <v-combobox v-model="ai.ownModel" :items="models" label="Modelo" variant="outlined" hide-details :disabled="ai.busy" :no-data-text="'Clique em Buscar modelos ou digite o nome'" @update:model-value="ai.saveOwnAi()" />
-    <v-checkbox v-model="ai.ownRemember" label="Lembrar a chave neste dispositivo" density="compact" hide-details @update:model-value="ai.saveOwnAi()" />
-    <div class="flex flex-wrap gap-2">
-      <v-btn variant="tonal" color="primary" :loading="loadingModels" :disabled="!ai.ownKey.trim()" @click="fetchModels">Buscar modelos</v-btn>
-      <v-btn v-if="ai.ownKey" variant="text" @click="forget">Apagar chave</v-btn>
-      <v-btn variant="text" :href="provider.keysUrl" target="_blank" rel="noopener noreferrer" append-icon="mdi-open-in-new">Criar uma chave</v-btn>
+  <div class="own-ai">
+    <div v-if="connected && !editing" class="own-ai__connected">
+      <v-icon icon="mdi-check-circle" color="success" size="20" />
+      <span><strong>{{ provider.short }}</strong> conectado<span class="own-ai__muted"> · {{ ai.ownModel }}</span></span>
+      <v-btn size="small" variant="text" @click="editing = true">Trocar</v-btn>
+      <v-btn size="small" variant="text" color="error" @click="forget">Remover</v-btn>
     </div>
-    <p v-if="modelsError" class="text-sm text-error" role="alert">{{ modelsError }}</p>
-    <p v-else-if="modelsNote" class="text-xs text-medium-emphasis" role="status">{{ modelsNote }}</p>
-    <p class="text-xs text-medium-emphasis">Sua pergunta e o material escolhido vão direto deste navegador para o provedor que você escolheu, e o uso é cobrado na sua conta dele. A chave não é enviada ao Future Academy nem entra na sincronização ou nos backups. Sem "Lembrar", ela some ao fechar ou sair. Use apenas em um dispositivo seu.</p>
+    <template v-else>
+      <div class="own-ai__providers" role="radiogroup" aria-label="Qual IA você usa?">
+        <button v-for="p in OWN_AI_PROVIDERS" :key="p.value" type="button" role="radio" :aria-checked="ai.ownProvider === p.value" class="own-ai__provider" :class="{ 'own-ai__provider--active': ai.ownProvider === p.value }" :disabled="ai.busy" @click="choose(p.value)">{{ p.short }}</button>
+      </div>
+      <p class="own-ai__note">
+        <template v-if="provider.subscription">A assinatura {{ provider.subscription }} não serve aqui. Você precisa de uma <strong>chave de API</strong>, cobrada à parte.</template>
+        <template v-else>{{ provider.tip }}</template>
+        <a :href="provider.keysUrl" target="_blank" rel="noopener noreferrer">Criar chave →</a>
+      </p>
+      <form class="own-ai__row" @submit.prevent="connect">
+        <v-text-field v-model="ai.ownKey" :type="showKey ? 'text' : 'password'" :placeholder="`Cole a chave aqui (${provider.keyHint})`" aria-label="Sua chave de API" variant="outlined" density="comfortable" hide-details autocomplete="off" spellcheck="false" :disabled="ai.busy || connecting" :append-inner-icon="showKey ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" @click:append-inner="showKey = !showKey" />
+        <v-btn type="submit" color="primary" variant="flat" height="48" :loading="connecting" :disabled="!ai.ownKey.trim()">Conectar</v-btn>
+      </form>
+      <p v-if="error" class="text-sm text-error" role="alert">{{ error }}</p>
+      <v-checkbox v-model="ai.ownRemember" label="Lembrar neste aparelho" density="compact" hide-details @update:model-value="ai.saveOwnAi()" />
+    </template>
+    <details v-if="connected" class="own-ai__advanced"><summary>Modelo</summary><v-combobox v-model="ai.ownModel" :items="models" variant="outlined" density="compact" hide-details :disabled="ai.busy" @update:model-value="ai.saveOwnAi()" /></details>
+    <p class="own-ai__muted text-xs">Sua chave fica só neste navegador. O uso é cobrado na sua conta do provedor.</p>
   </div>
 </template>
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useAssistantStore } from '../stores/useAssistantStore';
-import { OWN_AI_PROVIDERS, providerInfo, listOwnAiModels } from '../services/ownAi';
+import { OWN_AI_PROVIDERS, providerInfo, listOwnAiModels, pickModel } from '../services/ownAi';
 const ai = useAssistantStore();
-const showKey = ref(false), loadingModels = ref(false), modelsError = ref(''), modelsNote = ref(''), models = ref([]);
+const showKey = ref(false), connecting = ref(false), editing = ref(false), error = ref(''), models = ref([]);
 const provider = computed(() => providerInfo(ai.ownProvider));
+const connected = computed(() => !!ai.ownKey.trim() && ai.ownConnected);
 onMounted(() => ai.loadOwnAi());
-function changeProvider() { ai.ownModel = provider.value.model; ai.ownKey = ''; models.value = []; modelsError.value = ''; modelsNote.value = ''; ai.saveOwnAi(); }
-async function fetchModels() {
-  loadingModels.value = true; modelsError.value = ''; modelsNote.value = '';
+function choose(value) {
+  if (ai.ownProvider === value) return;
+  ai.ownProvider = value; ai.ownModel = providerInfo(value).model; ai.ownKey = ''; ai.ownConnected = false; models.value = []; error.value = '';
+}
+async function connect() {
+  connecting.value = true; error.value = '';
   try {
     models.value = await listOwnAiModels({ provider: ai.ownProvider, apiKey: ai.ownKey });
-    if (models.value.length && !models.value.includes(ai.ownModel)) ai.ownModel = models.value[0];
-    modelsNote.value = models.value.length ? `Chave aceita. ${models.value.length} modelos disponíveis.` : 'Chave aceita, mas o provedor não listou modelos. Digite o nome do modelo.';
-    ai.saveOwnAi();
-  } catch (error) { modelsError.value = error.message || 'Não foi possível buscar os modelos.'; }
-  finally { loadingModels.value = false; }
+    ai.ownModel = pickModel(ai.ownProvider, models.value, ai.ownModel);
+    ai.ownConnected = true; editing.value = false; ai.saveOwnAi();
+  } catch (e) { error.value = e.message || 'Não foi possível conectar.'; ai.ownConnected = false; }
+  finally { connecting.value = false; }
 }
-function forget() { ai.forgetOwnKey(); models.value = []; modelsNote.value = 'Chave apagada deste dispositivo.'; }
+function forget() { ai.forgetOwnKey(); models.value = []; editing.value = false; }
 </script>
+<style scoped>
+.own-ai { display:grid; gap:12px; }
+.own-ai__providers { display:flex; flex-wrap:wrap; gap:8px; }
+.own-ai__provider { padding:8px 14px; border:1px solid var(--surface-border); border-radius:999px; background:var(--surface); color:var(--app-text); font-size:14px; cursor:pointer; }
+.own-ai__provider:hover { border-color:rgb(var(--gold-500)); }
+.own-ai__provider--active { border-color:rgb(var(--gold-500)); background:rgb(var(--gold-500) / .14); font-weight:600; }
+.own-ai__note { margin:0; font-size:13px; line-height:1.6; }
+.own-ai__note a { margin-left:6px; font-weight:600; white-space:nowrap; }
+.own-ai__row { display:flex; gap:8px; align-items:center; }
+.own-ai__row .v-btn { text-transform:none; letter-spacing:0; border-radius:10px; }
+.own-ai__connected .v-btn { text-transform:none; letter-spacing:0; }
+.own-ai__connected { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:14px; }
+.own-ai__muted { color:var(--app-muted); margin:0; }
+.own-ai__advanced summary { cursor:pointer; font-size:13px; color:var(--app-muted); margin-bottom:8px; }
+</style>

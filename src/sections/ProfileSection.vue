@@ -44,7 +44,7 @@
     </div>
     <div class="glass-card p-6">
       <h2 class="text-xl font-bold mb-1">Minha chave de IA</h2>
-      <p class="text-sm text-medium-emphasis mb-4">Já paga uma IA? Cole a chave de API dela para estudar com o tutor usando o seu provedor. Depois escolha "Minha chave de IA" no <router-link to="/assistant">tutor de estudo</router-link>.</p>
+      <p class="text-sm text-medium-emphasis mb-4">Use sua própria IA no tutor de estudo.</p>
       <OwnAiSettings />
     </div>
     <div class="glass-card p-6">
