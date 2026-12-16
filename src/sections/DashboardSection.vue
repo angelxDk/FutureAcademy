@@ -19,15 +19,15 @@
         <div class="d-flex flex-wrap ga-3"><v-btn to="/subjects" :variant="subjects.subjects.length ? 'text' : 'tonal'" :prepend-icon="subjects.subjects.length ? 'mdi-check' : 'mdi-book-plus-outline'">1. Cadastre uma matéria</v-btn><v-btn to="/timetable" :variant="timetable.timetable.length ? 'text' : 'tonal'" :prepend-icon="timetable.timetable.length ? 'mdi-check' : 'mdi-calendar-import'">2. Importe ou monte a grade</v-btn><v-btn to="/records?new=1" :variant="records.records.length ? 'text' : 'tonal'" :prepend-icon="records.records.length ? 'mdi-check' : 'mdi-notebook-outline'">3. Crie sua primeira anotação</v-btn></div>
       </div>
       <div class="overview-grid">
-        <div v-for="stat in stats" :key="stat.label" class="glass-card overview-stat">
-          <v-icon :icon="stat.icon" color="primary" size="22" /><span class="text-medium-emphasis text-sm">{{ stat.label }}</span><strong>{{ stat.value }}</strong>
+        <div v-for="stat in stats" :key="stat.label" class="glass-card overview-stat" :class="`overview-stat--${stat.tone}`">
+          <v-icon :icon="stat.icon" size="22" /><span class="text-medium-emphasis text-sm">{{ stat.label }}</span><strong>{{ stat.value }}</strong><em class="overview-stat__note">{{ stat.note }}</em>
         </div>
       </div>
       <div class="workspace-columns">
         <div class="grid gap-6" style="align-content:start">
           <div class="glass-card p-6">
             <div class="section-heading"><div><p class="eyebrow">PRÓXIMO PASSO</p><h2 class="text-xl">O que precisa de atenção</h2></div><v-btn to="/records" variant="text" color="primary">Ver trabalhos</v-btn></div>
-            <div v-if="!priorities.length" class="empty-state"><v-icon icon="mdi-check-circle-outline" size="36" color="primary" /><h3>Nenhuma pendência por aqui</h3><p>Adicione um trabalho ou uma prova para acompanhar os prazos.</p><v-btn to="/records?new=1" variant="tonal" color="primary">Criar primeiro trabalho</v-btn></div>
+            <div v-if="!priorities.length" class="empty-state"><v-icon icon="mdi-check-circle-outline" size="36" color="primary" /><h3>Nenhuma pendência por aqui</h3><span class="empty-state__note">página em branco, do jeito que a gente gosta ✎</span><p>Adicione um trabalho ou uma prova para acompanhar os prazos.</p><v-btn to="/records?new=1" variant="tonal" color="primary">Criar primeiro trabalho</v-btn></div>
             <div v-for="record in priorities" :key="record.id" class="academic-row">
               <v-btn icon="mdi-check" size="small" variant="outlined" :aria-label="`Concluir ${record.title}`" @click="complete(record)" />
               <router-link :to="{ name: 'records', query: { edit: record.id } }" class="academic-row__body"><strong>{{ record.title }}</strong><span>{{ subjectName(record.subjectId) }} · {{ statusLabel(record.status) }}</span></router-link>
@@ -89,12 +89,18 @@ const weekMinutes = computed(() => {
   const start = new Date(now.value); start.setDate(start.getDate() - (start.getDay() + 6) % 7); start.setHours(0,0,0,0);
   return pomodoro.studySessions.filter(s => new Date(s.createdAt) >= start && new Date(s.createdAt) <= now.value).reduce((sum,s) => sum + (Number(s.minutes) || 0), 0);
 });
-const stats = computed(() => [
-  { label: 'Disciplinas', value: subjects.subjects.length, icon: 'mdi-book-open-page-variant-outline' },
-  { label: 'Trabalhos em aberto', value: pending.value.length, icon: 'mdi-file-document-outline' },
-  { label: 'Prazos atrasados', value: pending.value.filter(r => deadlineState(r, today.value) === 'overdue').length, icon: 'mdi-clock-alert-outline' },
-  { label: 'Concluídos', value: records.records.filter(r => r.status === 'concluido').length, icon: 'mdi-check-circle-outline' }
-]);
+const stats = computed(() => {
+  const open = pending.value.length;
+  const late = pending.value.filter(r => deadlineState(r, today.value) === 'overdue').length;
+  const done = records.records.filter(r => r.status === 'concluido').length;
+  const subjectCount = subjects.subjects.length;
+  return [
+    { label: 'Disciplinas', value: subjectCount, icon: 'mdi-book-open-page-variant-outline', tone: 'peach', note: subjectCount ? 'no seu semestre' : 'cadastre a primeira' },
+    { label: 'Trabalhos em aberto', value: open, icon: 'mdi-file-document-outline', tone: 'lilac', note: open ? 'bora entregar!' : 'tudo em dia ✓' },
+    { label: 'Prazos atrasados', value: late, icon: 'mdi-clock-alert-outline', tone: 'pink', note: late ? 'atenção aqui!' : 'nenhum, ufa ✓' },
+    { label: 'Concluídos', value: done, icon: 'mdi-check-circle-outline', tone: 'mint', note: done ? 'mandou bem ✦' : 'o primeiro vem aí' }
+  ];
+});
 const subjectName = id => subjects.subjects.find(s => s.id === id)?.name || 'Sem disciplina';
 const subjectColor = id => subjects.subjects.find(s => s.id === id)?.color || 'rgb(var(--gold-500))';
 const statusLabel = status => statusOptions.find(s => s.value === status)?.title || 'A fazer';

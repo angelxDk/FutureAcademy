@@ -170,3 +170,131 @@ html[data-theme='dark'] .app-root .calendar-tile { background: #4a3f1f; color: v
 
 /* Marca do cabeçalho: o mesmo "F" colorido da página inicial */
 .app-root .app-header__mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; font-family: var(--font-hand); font-size: 28px; font-weight: 700; background: conic-gradient(from 200deg, #ffcf8a, #f59ac0, #9fb0ff, #7fd9c0, #ffcf8a); }
+
+/* ════════ Painel com cara de caderno (v2) ════════ */
+html[data-theme='light'], :root {
+  --ink-line: #1f1d1a;
+  --tint-peach: #ffe2c4; --tint-lilac: #e2e6ff; --tint-pink: #ffdbe8; --tint-mint: #d6f3e8; --tint-yellow: #fff1b8;
+  --marker-yellow: #ffe58a;
+}
+html[data-theme='dark'] {
+  --ink-line: #f1ece2cc;
+  --tint-peach: #4a3423; --tint-lilac: #2f3352; --tint-pink: #4a2737; --tint-mint: #1f3d34; --tint-yellow: #4a4120;
+  --marker-yellow: #8a7322;
+  --paper-dot: #3a362f;
+}
+
+/* Rótulos viram anotações à mão */
+.app-root .eyebrow,
+.app-root .subjects-eyebrow,
+.app-root .music-eyebrow,
+.app-root .sidebar-group__title,
+.app-root .sidebar-heading__copy > span {
+  font-family: var(--font-hand) !important;
+  font-size: 21px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: lowercase;
+  line-height: 1.1 !important;
+}
+.app-root .eyebrow { color: var(--marker-pink) !important; display: inline-block; transform: rotate(-1.5deg); margin-bottom: 4px !important; }
+.app-root .glass-card:nth-child(even) .eyebrow { color: var(--marker-blue) !important; }
+.app-root .sidebar-group__title { color: var(--marker-blue) !important; margin-top: 4px; }
+.app-root .sidebar-heading__copy > span { color: var(--marker-pink) !important; }
+
+/* Títulos das seções com serifa */
+.app-root .glass-card h2.text-xl,
+.app-root .section-heading h2,
+.app-root .glass-card > h2,
+.app-root .records-section h2,
+.app-root .subjects-hero h2 {
+  font-family: var(--font-serif) !important;
+  font-weight: 400 !important;
+  font-size: 30px !important;
+  line-height: 1.15 !important;
+  letter-spacing: -.4px !important;
+}
+
+/* Título da página com marca-texto */
+.app-root .binder-toolbar__title h1 {
+  display: inline;
+  background: linear-gradient(transparent 58%, var(--marker-yellow) 58% 92%, transparent 92%);
+  padding: 0 4px;
+}
+.app-root .binder-toolbar__title > .v-icon { background: var(--tint-yellow) !important; color: var(--app-text) !important; border: 1.5px solid var(--ink-line); border-radius: 12px !important; }
+
+/* Cartões com traço de tinta */
+.app-root .glass-card { border: 1.5px solid var(--ink-line) !important; box-shadow: none !important; }
+.app-root .workspace-hero { box-shadow: 5px 5px 0 var(--ink-line) !important; border-color: var(--ink-line) !important; position: relative; overflow: visible; }
+.app-root .dashboard-section .workspace-hero::after {
+  content: 'hoje é dia de estudar ✎';
+  position: absolute; right: 26px; top: -16px; padding: 4px 12px;
+  font-family: var(--font-hand); font-size: 20px; color: #3a2f14;
+  background: var(--tint-yellow); border: 1.5px solid var(--ink-line); border-radius: 6px; transform: rotate(2deg);
+}
+html[data-theme='dark'] .app-root .dashboard-section .workspace-hero::after { color: var(--app-text); }
+
+/* Números do painel em post-its coloridos */
+.app-root .overview-stat { border-radius: 18px !important; }
+.app-root .overview-stat--peach { background: var(--tint-peach) !important; transform: rotate(-.6deg); }
+.app-root .overview-stat--lilac { background: var(--tint-lilac) !important; transform: rotate(.5deg); }
+.app-root .overview-stat--pink { background: var(--tint-pink) !important; transform: rotate(-.4deg); }
+.app-root .overview-stat--mint { background: var(--tint-mint) !important; transform: rotate(.6deg); }
+.app-root .overview-stat:hover { transform: translate(-2px, -2px) rotate(0deg); box-shadow: 4px 4px 0 var(--ink-line) !important; }
+.app-root .overview-stat .v-icon { color: var(--app-text) !important; }
+.app-root .overview-stat > span { color: var(--app-text) !important; opacity: .8; font-weight: 600; }
+.app-root .overview-stat strong { font-family: var(--font-serif) !important; font-weight: 400 !important; font-size: 46px !important; line-height: 1 !important; }
+.app-root .overview-stat__note { grid-column: 1 / -1; font-family: var(--font-hand); font-style: normal; font-size: 20px; color: var(--app-muted); margin-top: -6px; }
+
+/* Margem vermelha de caderno nos cartões de conteúdo */
+.app-root .workspace-columns .glass-card {
+  background-image: linear-gradient(90deg, transparent 12px, rgb(232 100 154 / .45) 12px 13.5px, transparent 13.5px) !important;
+}
+.app-root .empty-state h3 { font-family: var(--font-serif); font-weight: 400; font-size: 24px; }
+.app-root .empty-state__note { font-family: var(--font-hand); font-size: 20px; color: var(--marker-blue); transform: rotate(-1deg); }
+.app-root .study-total { font-family: var(--font-serif); font-weight: 400 !important; font-size: 56px !important; }
+
+/* Barra de progresso como traço de marcador */
+.app-root .v-progress-linear { border-radius: 999px; border: 1.5px solid var(--ink-line); height: 10px !important; background: var(--surface); }
+.app-root .v-progress-linear__determinate { background: var(--marker-pink) !important; }
+
+/* Barra lateral: item ativo com marca-texto */
+.app-root .sidebar-link--active,
+.app-root .sidebar-link--active:hover {
+  background: var(--marker-yellow) !important; color: #1f1d1a !important;
+  border: 1.5px solid var(--ink-line); box-shadow: 3px 3px 0 var(--ink-line);
+}
+html[data-theme='dark'] .app-root .sidebar-link--active { color: var(--app-text) !important; }
+.app-root .sidebar-link--active .v-icon { color: inherit !important; }
+.app-root .academy-sidebar { border: 1.5px solid var(--ink-line) !important; }
+
+/* Botões: tinta, pílula e sombra deslocada */
+.app-root .v-btn--variant-flat.bg-primary,
+.app-root .v-btn--variant-elevated.bg-primary { border: 1.5px solid var(--ink-line); transition: transform .15s ease, box-shadow .15s ease; }
+.app-root .v-btn--variant-flat.bg-primary:hover,
+.app-root .v-btn--variant-elevated.bg-primary:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--marker-pink) !important; }
+.app-root .v-btn--variant-outlined { border-color: var(--ink-line) !important; }
+.app-root .v-btn--variant-tonal { background: var(--tint-yellow) !important; color: var(--app-text) !important; border: 1.5px solid var(--ink-line); }
+.app-root .v-btn--variant-tonal .v-btn__overlay { opacity: 0 !important; }
+
+/* Modal "Sair da conta": papel sólido, nada transparente */
+.v-overlay__scrim { background: #1f1d1a !important; opacity: .45 !important; }
+html .v-overlay .logout-glass-card {
+  background: var(--surface) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  border: 1.5px solid var(--ink-line) !important;
+  box-shadow: 7px 7px 0 var(--ink-line) !important;
+  border-radius: 24px !important;
+}
+html .v-overlay .logout-glass-card__shine { display: none; }
+html .v-overlay .logout-glass-card__icon-ring { background: var(--tint-pink) !important; border: 1.5px solid var(--ink-line) !important; box-shadow: none !important; color: #c8503c; }
+html .v-overlay .logout-glass-card__title { font-family: var(--font-serif); font-weight: 400 !important; font-size: 30px !important; color: var(--app-text) !important; }
+html .v-overlay .logout-glass-card__body { color: var(--app-muted) !important; font-size: 15px !important; }
+html .v-overlay .logout-glass-card__body::after { content: 'seus dados ficam salvos ✓'; display: block; margin-top: 6px; font-family: var(--font-hand); font-size: 20px; color: var(--marker-blue); }
+html .v-overlay .logout-btn { border-radius: 999px !important; font-weight: 700 !important; border: 1.5px solid var(--ink-line) !important; }
+html .v-overlay .logout-btn--cancel { background: var(--surface) !important; color: var(--app-text) !important; }
+html .v-overlay .logout-btn--cancel:hover { background: var(--app-bg) !important; }
+html .v-overlay .logout-btn--confirm { background: #e0533f !important; color: #fff !important; box-shadow: 3px 3px 0 var(--ink-line) !important; }
+
+/* Toast */
+.v-snackbar__wrapper { border-radius: 999px !important; border: 1.5px solid var(--ink-line); }
