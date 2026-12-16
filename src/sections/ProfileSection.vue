@@ -12,15 +12,16 @@
                 <v-text-field v-model.trim="profileForm.name" label="Nome" variant="outlined" density="comfortable" bg-color="transparent" color="primary" required />
               </v-col>
               <v-col cols="12" md="6">
-                <v-text-field v-model.trim="profileForm.email" label="E-mail" type="email" variant="outlined" density="comfortable" bg-color="transparent" color="primary" required />
+                <v-text-field v-model.trim="profileForm.email" label="E-mail de contato (opcional)" type="email" variant="outlined" density="comfortable" bg-color="transparent" color="primary" maxlength="254" :error-messages="emailError" />
               </v-col>
               <v-col cols="12" md="6">
-                <v-text-field v-model.trim="profileForm.course" label="Curso" variant="outlined" density="comfortable" bg-color="transparent" color="primary" required />
+                <v-text-field v-model.trim="profileForm.course" label="Curso (opcional)" variant="outlined" density="comfortable" bg-color="transparent" color="primary" maxlength="120" />
               </v-col>
               <v-col cols="12" md="6">
                 <div class="photo-upload-wrapper">
-                  <label class="text-xs text-medium-emphasis font-semibold uppercase tracking-wider mb-2 block">Foto de perfil</label>
-                  <input class="photo-input" type="file" accept="image/*" @change="onPhotoChange" />
+                  <label for="profile-photo-input" class="text-xs text-medium-emphasis font-semibold uppercase tracking-wider mb-2 block">Foto de perfil</label>
+                  <input id="profile-photo-input" ref="photoInput" class="photo-input" type="file" accept="image/*" :disabled="savingProfile" @change="onPhotoChange" />
+                  <v-btn v-if="profileForm.photo" size="small" variant="text" class="mt-1 px-0" :disabled="savingProfile" @click="removePhoto">Remover foto</v-btn>
                 </div>
               </v-col>
               <v-col cols="12">
@@ -76,7 +77,7 @@
 import BillingPanel from '../components/BillingPanel.vue';
 import OwnAiSettings from '../components/OwnAiSettings.vue';
 import { forgetAllOwnAiKeys } from '../services/ownAi';
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { auth, signOut } from '../auth';
 import { apiFetch } from '../services/api';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -123,6 +124,9 @@ const persist = useDebouncedPersist(500);
 
 const profileForm = ref({ name: '', email: '', course: '', photo: '' });
 const profileDirty = ref(false), savingProfile = ref(false), profileError = ref('');
+const photoInput = ref(null);
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const emailError = computed(() => profileForm.value.email && !EMAIL_PATTERN.test(profileForm.value.email) ? 'Digite um e-mail válido ou deixe em branco.' : '');
 
 function fillForm(profile) {
   profileForm.value = {
@@ -139,31 +143,41 @@ watch(() => [profileForm.value.name, profileForm.value.email, profileForm.value.
   if (now.some((value, index) => value !== (userStore.profile?.[['name', 'email', 'course'][index]] || ''))) profileDirty.value = true;
 });
 
-const saveProfile = async () => {
+// Save a profile change and only confirm it once the cloud has it.
+async function commitProfile(patch, successMessage) {
   profileError.value = '';
-  if (!sync._isHydrated) { profileError.value = 'Seus dados ainda estão carregando. Tente de novo em alguns segundos.'; return; }
-  if (!profileForm.value.name) { profileError.value = 'Informe seu nome.'; return; }
+  if (!sync._isHydrated) { profileError.value = 'Seus dados ainda estão carregando. Tente de novo em alguns segundos.'; return false; }
   savingProfile.value = true;
   try {
-    userStore.updateProfile({
-      name: profileForm.value.name,
-      email: profileForm.value.email,
-      course: profileForm.value.course,
-      ...(profileForm.value.photo ? { photo: profileForm.value.photo } : {})
-    });
+    userStore.updateProfile(patch);
     persist();
-    profileDirty.value = false;
     const synced = await sync.flushPersist();
-    if (synced || !sync.pending) appStore.showToast('Perfil atualizado.');
-    else if (sync.status === 'conflict') profileError.value = 'Perfil salvo neste aparelho, mas outro dispositivo alterou seus dados. Use a barra de sincronização para resolver.';
-    else profileError.value = `Perfil salvo neste aparelho, mas não foi possível enviar para a nuvem: ${sync.error || 'tente de novo mais tarde.'}`;
+    if (synced || !sync.pending) { appStore.showToast(successMessage); return true; }
+    if (sync.status === 'conflict') profileError.value = 'Salvo neste aparelho, mas outro dispositivo alterou seus dados. Use a barra de sincronização para resolver.';
+    else if (sync.status === 'offline' || navigator.onLine === false) profileError.value = 'Salvo neste aparelho. Vai para a nuvem quando a internet voltar.';
+    else profileError.value = `Salvo neste aparelho, mas não foi possível enviar para a nuvem: ${sync.error || 'tente de novo mais tarde.'}`;
+    return false;
   } finally { savingProfile.value = false; }
+}
+
+const saveProfile = async () => {
+  profileError.value = '';
+  if (!profileForm.value.name) { profileError.value = 'Informe seu nome.'; return; }
+  if (emailError.value) { profileError.value = emailError.value; return; }
+  profileDirty.value = false;
+  await commitProfile({ name: profileForm.value.name, email: profileForm.value.email, course: profileForm.value.course }, 'Perfil atualizado.');
+};
+
+const removePhoto = () => {
+  profileForm.value.photo = '';
+  if (photoInput.value) photoInput.value.value = '';
+  void commitProfile({ photo: '' }, 'Foto removida.');
 };
 
 const onPhotoChange = (event) => {
   const file = event.target.files?.[0];
   if (!file) return;
-  if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) { appStore.showToast('Escolha uma imagem de até 5 MB.'); return; }
+  if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) { appStore.showToast('Escolha uma imagem de até 5 MB.'); event.target.value = ''; return; }
 
   const img = new Image();
   const url = URL.createObjectURL(file);
@@ -171,18 +185,15 @@ const onPhotoChange = (event) => {
     const MAX = 200;
     const scale = Math.min(1, MAX / Math.max(img.width, img.height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
     URL.revokeObjectURL(url);
     const compressed = canvas.toDataURL('image/jpeg', 0.82);
-    
     profileForm.value.photo = compressed;
-    userStore.updateProfile({ photo: compressed });
-    persist();
-    appStore.showToast('Foto de perfil atualizada.');
+    void commitProfile({ photo: compressed }, 'Foto de perfil atualizada.');
   };
-  img.onerror = () => { URL.revokeObjectURL(url); appStore.showToast('Não foi possível abrir essa imagem.'); };
+  img.onerror = () => { URL.revokeObjectURL(url); event.target.value = ''; appStore.showToast('Não foi possível abrir essa imagem. Tente um arquivo JPG ou PNG.'); };
   img.src = url;
 };
 </script>
