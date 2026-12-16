@@ -1,6 +1,6 @@
 <template>
   <v-app :theme="userStore.settings.theme" :class="['app-root', `theme-${userStore.settings.theme}`, { 'app-root--focused': workspace.focusMode && authUser && !route.meta.public, 'app-root--desk': workspace.deskMode && authUser && !route.meta.public && route.name !== 'login' }]" style="background: var(--app-bg) !important;">
-    <canvas v-show="authUser && route.name === 'focus-music' && !route.meta.public" id="bg-canvas-3d" class="three-bg" aria-hidden="true"></canvas>
+    <canvas v-show="showAnimatedBackground" id="bg-canvas-3d" class="three-bg" aria-hidden="true"></canvas>
     <PwaStatus />
 
     <v-main style="position: relative; z-index: 10;">
@@ -191,6 +191,8 @@ const sectionContent = ref(null);
 
 // -- 3D Scene --
 const { init3DScene, destroy3DScene, pauseCanvas, resumeCanvas, update3DTheme } = use3DScene(appStore);
+const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const showAnimatedBackground = computed(() => !!authStore.authUser && !route.meta.public && route.name !== 'login' && !prefersReducedMotion);
 
 // -- Theme & Config --
 const syncTheme = (themeName) => {
@@ -294,8 +296,8 @@ onMounted(() => {
     syncTheme(newVal);
   }, { immediate: true });
   
-  // The entrance uses its own artwork; reserve animated 3D for the signed-in workspace.
-  watch(() => !!authStore.authUser && route.name === 'focus-music', active => {
+  // The animated background runs on every signed-in workspace page (not on public pages or the entrance).
+  watch(showAnimatedBackground, active => {
     if (active) init3DScene();
     else destroy3DScene();
   }, { immediate: true });

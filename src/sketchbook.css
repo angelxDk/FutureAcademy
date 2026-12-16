@@ -255,8 +255,8 @@ html[data-theme='dark'] .app-root .dashboard-section .workspace-hero::after { co
 .app-root .study-total { font-family: var(--font-serif); font-weight: 400 !important; font-size: 56px !important; }
 
 /* Barra de progresso como traço de marcador */
-.app-root .v-progress-linear { border-radius: 999px; border: 1.5px solid var(--ink-line); height: 10px !important; background: var(--surface); }
-.app-root .v-progress-linear__determinate { background: var(--marker-pink) !important; }
+.app-root .glass-card > .v-progress-linear { border-radius: 999px; border: 1.5px solid var(--ink-line); height: 10px !important; background: var(--surface); }
+.app-root .glass-card > .v-progress-linear .v-progress-linear__determinate { background: var(--marker-pink) !important; }
 
 /* Barra lateral: item ativo com marca-texto */
 .app-root .sidebar-link--active,
@@ -298,3 +298,20 @@ html .v-overlay .logout-btn--confirm { background: #e0533f !important; color: #f
 
 /* Toast */
 .v-snackbar__wrapper { border-radius: 999px !important; border: 1.5px solid var(--ink-line); }
+
+/* Fundo animado visível nos dois temas */
+html[data-theme='dark'] .three-bg { opacity: .4 !important; }
+html[data-theme='light'] .three-bg { opacity: .32 !important; }
+
+/* ── Correções de layout: nada passa da largura da tela ── */
+.app-root .record-library,
+.app-root .records-section,
+.app-root .academy-main,
+.app-root .binder-panel__content { min-width: 0; max-width: 100%; }
+.app-root .record-library { grid-template-columns: minmax(0, 1fr); }
+.app-root .grid > *,
+.app-root .record-library > *,
+.app-root .workspace-columns > * { min-width: 0; }
+.app-root .record-title { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.app-root .record-library-item__preview { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.app-root .academic-row__body strong, .app-root .academic-row__body span { overflow-wrap: anywhere; }
