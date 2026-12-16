@@ -43,6 +43,11 @@
       </v-row>
     </div>
     <div class="glass-card p-6">
+      <h2 class="text-xl font-bold mb-1">Minha chave de IA</h2>
+      <p class="text-sm text-medium-emphasis mb-4">Já paga uma IA? Cole a chave de API dela para estudar com o tutor usando o seu provedor. Depois escolha "Minha chave de IA" no <router-link to="/assistant">tutor de estudo</router-link>.</p>
+      <OwnAiSettings />
+    </div>
+    <div class="glass-card p-6">
       <h2 class="text-xl font-bold mb-3">Conta e segurança</h2>
       <p class="mb-3">E-mail de acesso: {{ auth.currentUser?.email }}. O e-mail do perfil é apenas uma informação de contato.</p>
       <p v-if="!auth.currentUser?.emailVerified" class="mb-3">Seu e-mail ainda não foi verificado.</p>
@@ -68,6 +73,8 @@
 
 <script setup>
 import BillingPanel from '../components/BillingPanel.vue';
+import OwnAiSettings from '../components/OwnAiSettings.vue';
+import { forgetAllOwnAiKeys } from '../services/ownAi';
 import { ref, onMounted } from 'vue';
 import { auth, signOut } from '../auth';
 import { apiFetch } from '../services/api';
@@ -103,7 +110,7 @@ async function removeAccount() {
     const response = await apiFetch('/api/account', { method: 'DELETE' });
     const data = await response.json(); if (!response.ok) throw new Error(data.error);
     const uid = auth.currentUser.uid;
-    localStorage.removeItem(`fa_state_${uid}`);
+    localStorage.removeItem(`fa_state_${uid}`); forgetAllOwnAiKeys();
     await signOut(auth); sync.resetToDefault();
     window.location.replace('/entrar?conta=excluida');
   } catch (error) { accountError.value = error.message; }
