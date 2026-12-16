@@ -5,12 +5,14 @@
 
     <v-main style="position: relative; z-index: 10;">
       <v-container fluid class="py-6" :class="{ 'auth-container': (!authUser || route.name === 'login') && !authLoading }">
-        <div v-if="authLoading" class="d-flex flex-column align-center justify-center" style="min-height: 70vh; gap: 16px">
+        <router-view v-if="route.meta.public" />
+
+        <div v-else-if="authLoading" class="d-flex flex-column align-center justify-center" style="min-height: 70vh; gap: 16px" role="status" aria-live="polite">
           <v-progress-circular indeterminate size="48" color="primary" />
           <p class="text-medium-emphasis">Carregando Future Academy...</p>
         </div>
 
-        <router-view v-else-if="route.meta.public" />
+        <PublicInfoSection v-else-if="!authUser && route.name === 'dashboard'" />
 
         <AuthPortal v-else-if="!authUser || route.name === 'login'" :signed-in="!!authUser" :busy="authStore.authBusy" :feedback="authStore.authFeedback" :feedback-type="authStore.authFeedbackType" :can-resend-confirmation="authStore.authCanResendConfirmation" :confirmation-email="authStore.authConfirmationEmail" :recovery-requested="authStore.authRecoveryRequested" @google="loginWithGoogle" @facebook="loginWithFacebook" @submit="loginWithEmail" @reset-password="authStore.resetPassword" @resend-confirmation="authStore.resendConfirmation" @clear-feedback="authStore.clearAuthFeedback" />
 
@@ -18,7 +20,7 @@
           <header class="app-header mb-6">
             <div class="app-header__left">
               <div class="app-logo-wrap">
-                <img src="/academy-emblem-transparent.png" alt="Future Academy" class="app-header__logo" />
+                <span class="app-header__mark" role="img" aria-label="Future Academy">F</span>
               </div>
               <div class="app-header__titles">
                 <h1 class="app-header__title">Future Academy</h1>
@@ -38,6 +40,7 @@
                 </template>
                 <v-list density="comfortable" rounded="lg" min-width="190" aria-label="Menu da conta">
                   <v-list-item :to="{ name: 'profile' }" prepend-icon="mdi-account-edit-outline" title="Editar perfil" />
+                  <v-list-item to="/ajuda" prepend-icon="mdi-lifebuoy" title="Ajuda e suporte" />
                 </v-list>
               </v-menu>
 
@@ -154,6 +157,7 @@ import { useWorkspaceStore } from './stores/useWorkspaceStore';
 import AcademySidebar from './components/AcademySidebar.vue';
 import AuthPortal from './components/AuthPortal.vue';
 import StudyWorkspace from './components/StudyWorkspace.vue';
+import PublicInfoSection from './sections/PublicInfoSection.vue';
 import { use3DScene } from './composables/use3DScene';
 
 // -- GSAP Local Loading --
@@ -231,13 +235,14 @@ const enableNotifications = async () => {
 };
 
 // -- Auth Methods --
-const loginWithGoogle = async () => { await authStore.loginWithGoogle(); if (authStore.authUser) router.replace('/'); };
-const loginWithFacebook = async () => { await authStore.loginWithFacebook(); if (authStore.authUser) router.replace('/'); };
+const afterLogin = () => { if (authStore.authUser && route.name === 'login') router.replace('/'); };
+const loginWithGoogle = async () => { await authStore.loginWithGoogle(); afterLogin(); };
+const loginWithFacebook = async () => { await authStore.loginWithFacebook(); afterLogin(); };
 const loginWithEmail = async ({ mode, name, email, password, confirm }) => {
   authStore.authEmail = email;
   authStore.authPassword = password;
   await authStore.loginWithEmail(mode, name, confirm);
-  if (authStore.authUser) router.replace('/');
+  afterLogin();
 };
 const logout = () => {
   authStore.logout();

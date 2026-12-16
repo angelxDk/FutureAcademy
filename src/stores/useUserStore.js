@@ -3,7 +3,7 @@ import { defineStore } from 'pinia';
 export const useUserStore = defineStore('user', {
     state: () => ({
         settings: {
-            theme: 'dark',
+            theme: 'light',
             notificationsEnabled: false,
             integrations: { openAiModel: 'gpt-4o-mini' }
         },
