@@ -1,0 +1,172 @@
+/* ── Future Academy · visual "caderno com rabiscos" ──
+   Papel pontilhado, tinta escura, títulos com serifa, notas à mão e
+   marcadores coloridos. Carregado depois de main.css e workspace.css. */
+
+:root {
+  --font-sans: 'Manrope', sans-serif;
+  --font-serif: 'Instrument Serif', 'Cormorant Garamond', Georgia, serif;
+  --font-hand: 'Caveat', 'Segoe Print', cursive;
+}
+
+html[data-theme='light'], :root {
+  color-scheme: light;
+  --paper: #fbf8f2;
+  --ink: #1f1d1a;
+  --app-bg: #fbf8f2;
+  --app-text: #1f1d1a;
+  --app-muted: #5f5a52;
+  --surface: #ffffff;
+  --surface-border: #e6dfd2;
+  --paper-dot: #d9d1c2;
+  --handwriting: #2e3a8c;
+  --marker-pink: #e8649a;
+  --marker-blue: #4f6ff0;
+  --marker-mint: #3fae8e;
+  --glass-shadow: 0 1px 2px #1f1d1a08;
+  --notebook-paper: #ffffff;
+  --notebook-rule: #dfe3f5;
+  --ring-color: #b9ad97;
+  --aura-opacity: .55;
+  --dark-900: 244 239 229;
+  --dark-800: 255 255 255;
+  --dark-700: 236 230 218;
+  --dark-600: 207 196 176;
+  --gold-400: 176 118 26;
+  --gold-500: 191 128 30;
+  --gold-600: 150 98 20;
+  --gold-900: 92 62 16;
+  --orange-500: 224 126 76;
+  --orange-600: 196 100 56;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #171614;
+  --ink: #f1ece2;
+  --app-bg: #171614;
+  --app-text: #f1ece2;
+  --app-muted: #b3ab9e;
+  --surface: #211f1c;
+  --surface-border: #3a3631;
+  --paper-dot: #2f2c27;
+  --handwriting: #a9b8ff;
+  --marker-pink: #f59ac0;
+  --marker-blue: #8fa6ff;
+  --marker-mint: #7fd9c0;
+  --glass-shadow: 0 1px 2px #00000030;
+  --notebook-paper: #211f1c;
+  --notebook-rule: #ffffff12;
+  --ring-color: #5d574e;
+  --aura-opacity: .18;
+  --dark-900: 23 22 20;
+  --dark-800: 33 31 28;
+  --dark-700: 58 54 49;
+  --dark-600: 92 86 78;
+  --gold-400: 240 196 118;
+  --gold-500: 233 184 98;
+  --gold-600: 204 156 74;
+  --gold-900: 88 66 30;
+  --orange-500: 242 160 112;
+  --orange-600: 220 136 90;
+}
+
+/* Papel pontilhado de caderno */
+body,
+.v-application__wrap {
+  background-color: var(--app-bg) !important;
+  background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px) !important;
+  background-size: 22px 22px !important;
+}
+.app-root { font-family: var(--font-sans); }
+
+/* Tipografia: títulos com serifa, destaques à mão */
+.app-root .app-header__title,
+.app-root .workspace-hero h1,
+.app-root .dashboard-greeting,
+.app-root .binder-toolbar__title h1,
+.app-root .entrance-title {
+  font-family: var(--font-serif);
+  font-weight: 400 !important;
+  letter-spacing: -.6px !important;
+}
+.app-root .app-header__title { font-size: 24px !important; }
+.app-root .workspace-hero h1,
+.app-root .dashboard-greeting { font-size: clamp(34px, 3.2vw, 48px) !important; line-height: 1.1 !important; }
+.app-root .binder-toolbar__title h1 { font-size: 32px !important; }
+.app-root .workspace-hero h1 span,
+.app-root .dashboard-greeting span {
+  font-style: italic;
+  color: var(--app-text) !important;
+  padding-bottom: 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M2 9 C 40 2, 80 13, 120 6 S 180 4, 198 8' fill='none' stroke='%23e8649a' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") bottom / 100% 10px no-repeat;
+}
+.app-root .app-header__subtitle { font-family: var(--font-hand); font-size: 19px !important; color: var(--app-muted); margin-top: 0 !important; }
+.app-root .eyebrow { color: rgb(var(--gold-500)); }
+.app-root .section-heading h2,
+.app-root .glass-card > h2 { letter-spacing: -.3px; }
+
+/* Cartões: papel branco com borda de traço fino */
+.app-root .glass-card {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: 20px;
+  box-shadow: var(--glass-shadow);
+}
+.app-root .workspace-hero {
+  border: 1.5px solid var(--ink) !important;
+  border-radius: 24px !important;
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--surface) !important;
+}
+.app-root .overview-stat { transition: transform .18s ease, box-shadow .18s ease; }
+.app-root .overview-stat:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--ink); border-color: var(--ink); }
+.app-root .overview-stat strong { font-family: var(--font-sans); }
+.app-root .academic-row { border-bottom: 1px dashed var(--surface-border); }
+.app-root .calendar-tile { border: 1.5px solid var(--ink); background: #ffe9a8; color: #1f1d1a; border-radius: 12px; }
+html[data-theme='dark'] .app-root .calendar-tile { background: #4a3f1f; color: var(--ink); }
+
+/* Cabeçalho */
+.app-root .app-header { border-bottom: 1.5px dashed var(--surface-border) !important; }
+.app-root .user-profile-chip,
+.app-root .theme-toggle { border-radius: 999px !important; background: var(--surface) !important; border: 1px solid var(--surface-border) !important; color: var(--app-text) !important; }
+
+/* Barra lateral */
+.app-root .academy-sidebar { background: var(--surface) !important; border: 1px solid var(--surface-border) !important; border-radius: 20px !important; box-shadow: var(--glass-shadow); }
+.app-root .sidebar-link { border-radius: 12px !important; color: var(--app-muted); font-weight: 600; }
+.app-root .sidebar-link:hover { background: rgb(var(--dark-700) / .55) !important; color: var(--app-text); }
+.app-root .sidebar-link--active,
+.app-root .sidebar-link--active:hover { background: var(--ink) !important; color: var(--paper) !important; }
+.app-root .sidebar-link--active .v-icon { color: var(--paper) !important; }
+.app-root .sidebar-group__title,
+.app-root .sidebar-heading__copy > span { color: var(--app-muted); }
+.app-root .sidebar-toggle { border-radius: 999px !important; }
+
+/* Botões arredondados como pílulas */
+.app-root .v-btn:not(.v-btn--icon) { border-radius: 999px !important; text-transform: none; letter-spacing: 0; font-weight: 700; }
+.app-root .v-btn--variant-outlined { border-width: 1.5px; }
+.app-root .v-btn--variant-flat.bg-primary,
+.app-root .v-btn--variant-elevated.bg-primary { box-shadow: none; }
+.app-root .v-chip { border-radius: 999px !important; font-weight: 600; }
+
+/* Campos */
+.v-field--variant-outlined { border-radius: 14px !important; }
+.v-field--variant-outlined .v-field__outline__start { border-radius: 14px 0 0 14px !important; flex-basis: 14px !important; min-width: 14px !important; }
+.v-field--variant-outlined .v-field__outline__end { border-radius: 0 14px 14px 0 !important; }
+
+/* Abas e painéis do fichário */
+.app-root .binder-tabs { border-radius: 999px !important; background: var(--surface) !important; border: 1px solid var(--surface-border); }
+.app-root .binder-tab { border-radius: 999px !important; }
+.app-root .binder-panel { border-radius: 20px; }
+
+/* Menus e diálogos */
+.v-overlay__content > .v-card,
+.v-overlay__content > .v-list,
+.v-menu > .v-overlay__content > .v-list { border-radius: 18px !important; border: 1px solid var(--surface-border); }
+
+/* Marca-texto ao selecionar */
+::selection { background: #ffe58a; color: #1f1d1a; }
+
+:focus-visible { outline: 2px solid var(--marker-blue); outline-offset: 3px; }
+
+/* Marca do cabeçalho: o mesmo "F" colorido da página inicial */
+.app-root .app-header__mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; font-family: var(--font-hand); font-size: 28px; font-weight: 700; background: conic-gradient(from 200deg, #ffcf8a, #f59ac0, #9fb0ff, #7fd9c0, #ffcf8a); }

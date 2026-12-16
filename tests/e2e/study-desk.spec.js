@@ -17,12 +17,11 @@ test('the study desk gives the notebook room and preserves writing when changing
     await page.getByLabel('Senha', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
     await expect(page.getByText('Monte seu fichário em três passos')).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath('dashboard-dark.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Mudar para claro', exact: true }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect(page.locator('.v-snackbar')).toBeHidden();
     await page.screenshot({ path: testInfo.outputPath('dashboard-light.png'), fullPage: true });
     await page.getByRole('button', { name: 'Mudar para escuro', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('.v-snackbar')).toBeHidden();
+    await page.screenshot({ path: testInfo.outputPath('dashboard-dark.png'), fullPage: true });
     await page.getByRole('button', { name: 'Mesa de estudo', exact: true }).click();
     await expect(page.locator('.app-root--desk')).toBeVisible();
     const notebook = page.getByRole('article', { name: 'Caderno', exact: true });

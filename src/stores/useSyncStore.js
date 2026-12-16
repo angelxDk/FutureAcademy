@@ -24,7 +24,7 @@ const LS_KEY = (uid) => `fa_state_${uid}`;
 function defaultStateSnapshot() {
     return {
         savedAt: 0,
-        settings: { theme: 'dark', notificationsEnabled: false, integrations: { openAiModel: 'gpt-4o-mini' } },
+        settings: { theme: 'light', notificationsEnabled: false, integrations: { openAiModel: 'gpt-4o-mini' } },
         profile: { name: '', email: '', course: '', photo: '' },
         focusPlayer: { visible: true, collapsed: false },
         subjects: [],
