@@ -88,11 +88,12 @@ export function use3DScene(appStore) {
         const colors = new Float32Array(particleCount * 3);
         const baseIndices = new Float32Array(particleCount);
 
+        // Marker colors from the notebook theme: pink, blue, mint and highlighter yellow.
         const goldColors = [
-            [0.95, 0.77, 0.41],
-            [0.83, 0.68, 0.21],
-            [0.69, 0.55, 0.15],
-            [0.95, 0.61, 0.07]
+            [0.91, 0.39, 0.60],
+            [0.31, 0.44, 0.94],
+            [0.25, 0.68, 0.56],
+            [0.96, 0.74, 0.25]
         ];
 
         for (let i = 0; i < particleCount; i++) {
@@ -248,7 +249,7 @@ export function use3DScene(appStore) {
             material.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
             material.uniforms.uTint.value = light ? 0.38 : 1;
             material.needsUpdate = true;
-            const palette = light ? [0x89612f, 0x747044, 0x996432, 0x8d753b] : [0xd4af37, 0xf3c669, 0xf39c12, 0xb08d27];
+            const palette = light ? [0xe8649a, 0x4f6ff0, 0x3fae8e, 0xc58b2a] : [0xf59ac0, 0x8fa6ff, 0x7fd9c0, 0xf0c476];
             [ico1, ico2, torus, ring].forEach((mesh, i) => {
                 mesh.material.color.setHex(palette[i]);
                 mesh.material.opacity = light ? [0.6, 0.55, 0.42, 0.5][i] : [0.25, 0.22, 0.16, 0.18][i];
