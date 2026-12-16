@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import {
     auth,
     googleProvider,
+    facebookProvider,
     signInWithPopup,
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
@@ -17,6 +18,7 @@ import { useAppStore } from './useAppStore';
 import { useSyncStore } from './useSyncStore';
 import { useUserStore } from './useUserStore';
 import { AUTH_ERROR_MESSAGES } from '../utils/constants';
+import { readOAuthRedirectError } from '../utils/oauthRedirect';
 
 const emailValue = value => typeof value === 'string' ? value.trim() : '';
 const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -66,6 +68,8 @@ export const useAuthStore = defineStore('auth', {
             const appStore = useAppStore();
             const syncStore = useSyncStore();
             const userStore = useUserStore();
+            const oauthError = readOAuthRedirectError();
+            if (oauthError) this._setAuthFeedback(oauthError.message);
 
             this._authUnsubscribe = onAuthStateChanged(auth, async (sessionUser) => {
                 if (sessionUser) {
@@ -110,19 +114,25 @@ export const useAuthStore = defineStore('auth', {
         },
 
         async loginWithGoogle() {
+            return this.loginWithSocial(googleProvider);
+        },
+
+        async loginWithFacebook() {
+            return this.loginWithSocial(facebookProvider);
+        },
+
+        async loginWithSocial(provider) {
             if (this.authBusy) return;
             const appStore = useAppStore();
             this.clearAuthFeedback();
             this.authBusy = true;
             try {
-                const result = await signInWithPopup(auth, googleProvider);
+                const result = await signInWithPopup(auth, provider);
                 if (result.redirected) return;
                 this.authUser = normalizeUser(result.user);
                 appStore.showToast(`Bem-vindo(a), ${this.authUser.name}!`);
             } catch (error) {
-                if (error.code !== 'auth/popup-closed-by-user') {
-                    this._setAuthFeedback(this._getAuthErrorMessage(error));
-                }
+                this._setAuthFeedback(this._getAuthErrorMessage(error));
             } finally {
                 this.authBusy = false;
             }

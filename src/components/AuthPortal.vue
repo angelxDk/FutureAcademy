@@ -21,8 +21,8 @@
               <button v-if="canResendConfirmation && email.trim().toLowerCase() === confirmationEmail.toLowerCase()" type="button" :disabled="busy" @click="emit('resend-confirmation', email)">Reenviar confirmação de e-mail</button>
               <router-link v-if="recoveryRequested" to="/redefinir-senha">Inserir código e criar nova senha</router-link>
             </div>
-            <div v-if="providers.google" class="entrance-social"><v-btn v-if="providers.google" class="entrance-google" variant="outlined" block height="48" :disabled="busy" @click="$emit('google')"><v-icon icon="mdi-google" size="18" class="mr-3" />Continuar com Google</v-btn></div>
-            <div v-if="providers.google" class="entrance-divider"><span />ou use seu e-mail<span /></div>
+            <div v-if="providers.google || providers.facebook" class="entrance-social"><v-btn v-if="providers.google" class="entrance-google" variant="outlined" block height="48" :disabled="busy" @click="$emit('google')"><v-icon icon="mdi-google" size="18" class="mr-3" />Continuar com Google</v-btn><v-btn v-if="providers.facebook" class="entrance-google entrance-facebook" variant="outlined" block height="48" :disabled="busy" @click="$emit('facebook')"><v-icon icon="mdi-facebook" size="18" class="mr-3" />Continuar com Facebook</v-btn></div>
+            <div v-if="providers.google || providers.facebook" class="entrance-divider"><span />ou use seu e-mail<span /></div>
             <v-form ref="formRef" @submit.prevent="submit" class="entrance-form" :disabled="busy">
               <v-text-field v-if="mode === 'register'" v-model.trim="name" label="Seu nome" autocomplete="name" :rules="[v => !!String(v || '').trim() || 'Como podemos chamar você?']" variant="outlined" density="comfortable" color="#d5b877" hide-details="auto" />
               <v-text-field v-model.trim="email" label="E-mail" prepend-inner-icon="mdi-email-outline" type="email" autocomplete="email" :rules="emailRules" variant="outlined" density="comfortable" color="#d5b877" hide-details="auto" placeholder="voce@exemplo.com" />
@@ -52,8 +52,8 @@ defineProps({
   canResendConfirmation: { type: Boolean, default: false }, confirmationEmail: { type: String, default: '' },
   recoveryRequested: { type: Boolean, default: false }
 });
-const emit = defineEmits(['google', 'submit', 'reset-password', 'resend-confirmation', 'clear-feedback']);
-const providers = ref({ google: false });
+const emit = defineEmits(['google', 'facebook', 'submit', 'reset-password', 'resend-confirmation', 'clear-feedback']);
+const providers = ref({ google: false, facebook: false });
 let active = true;
 onMounted(async () => { const available = await availableSocialProviders(); if (active) providers.value = available; });
 onUnmounted(() => { active = false; });
