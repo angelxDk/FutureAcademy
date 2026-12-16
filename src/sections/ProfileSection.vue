@@ -24,7 +24,8 @@
                 </div>
               </v-col>
               <v-col cols="12">
-                <v-btn type="submit" color="primary" variant="flat" height="44" class="font-semibold">Salvar perfil</v-btn>
+                <v-btn type="submit" color="primary" variant="flat" height="44" class="font-semibold" :loading="savingProfile" :disabled="savingProfile">Salvar perfil</v-btn>
+                <p v-if="profileError" role="alert" class="text-sm text-error mt-2">{{ profileError }}</p>
               </v-col>
             </v-row>
           </v-form>
@@ -41,6 +42,11 @@
           </div>
         </v-col>
       </v-row>
+    </div>
+    <div class="glass-card p-6">
+      <h2 class="text-xl font-bold mb-1">Minha chave de IA</h2>
+      <p class="text-sm text-medium-emphasis mb-4">Use sua própria IA no tutor de estudo.</p>
+      <OwnAiSettings />
     </div>
     <div class="glass-card p-6">
       <h2 class="text-xl font-bold mb-3">Conta e segurança</h2>
@@ -68,7 +74,9 @@
 
 <script setup>
 import BillingPanel from '../components/BillingPanel.vue';
-import { ref, onMounted } from 'vue';
+import OwnAiSettings from '../components/OwnAiSettings.vue';
+import { forgetAllOwnAiKeys } from '../services/ownAi';
+import { ref, watch } from 'vue';
 import { auth, signOut } from '../auth';
 import { apiFetch } from '../services/api';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -103,7 +111,7 @@ async function removeAccount() {
     const response = await apiFetch('/api/account', { method: 'DELETE' });
     const data = await response.json(); if (!response.ok) throw new Error(data.error);
     const uid = auth.currentUser.uid;
-    localStorage.removeItem(`fa_state_${uid}`);
+    localStorage.removeItem(`fa_state_${uid}`); forgetAllOwnAiKeys();
     await signOut(auth); sync.resetToDefault();
     window.location.replace('/entrar?conta=excluida');
   } catch (error) { accountError.value = error.message; }
@@ -113,34 +121,43 @@ const userStore = useUserStore();
 const appStore = useAppStore();
 const persist = useDebouncedPersist(500);
 
-const profileForm = ref({
-  name: '',
-  email: '',
-  course: '',
-  photo: ''
-});
+const profileForm = ref({ name: '', email: '', course: '', photo: '' });
+const profileDirty = ref(false), savingProfile = ref(false), profileError = ref('');
 
-onMounted(() => {
+function fillForm(profile) {
   profileForm.value = {
-    name: userStore.profile?.name || '',
-    email: userStore.profile?.email || '',
-    course: userStore.profile?.course || '',
-    photo: userStore.profile?.photo || ''
+    name: profile?.name || '',
+    email: profile?.email || '',
+    course: profile?.course || '',
+    photo: profile?.photo || ''
   };
+}
+// The profile can arrive after this page opens (cache first, then the cloud).
+// Keep the form in step with it until the person starts typing.
+watch(() => userStore.profile, (profile) => { if (!profileDirty.value) fillForm(profile); }, { immediate: true, deep: true });
+watch(() => [profileForm.value.name, profileForm.value.email, profileForm.value.course], (now) => {
+  if (now.some((value, index) => value !== (userStore.profile?.[['name', 'email', 'course'][index]] || ''))) profileDirty.value = true;
 });
 
-const saveProfile = () => {
-  if (!userStore.profile) {
-    userStore.profile = {};
-  }
-  userStore.profile.name = profileForm.value.name;
-  userStore.profile.email = profileForm.value.email;
-  userStore.profile.course = profileForm.value.course;
-  if(profileForm.value.photo) {
-      userStore.profile.photo = profileForm.value.photo;
-  }
+const saveProfile = async () => {
+  profileError.value = '';
+  if (!sync._isHydrated) { profileError.value = 'Seus dados ainda estão carregando. Tente de novo em alguns segundos.'; return; }
+  if (!profileForm.value.name) { profileError.value = 'Informe seu nome.'; return; }
+  savingProfile.value = true;
+  try {
+    userStore.updateProfile({
+      name: profileForm.value.name,
+      email: profileForm.value.email,
+      course: profileForm.value.course,
+      ...(profileForm.value.photo ? { photo: profileForm.value.photo } : {})
+    });
     persist();
-  appStore.showToast('Perfil atualizado.');
+    profileDirty.value = false;
+    const synced = await sync.flushPersist();
+    if (synced || !sync.pending) appStore.showToast('Perfil atualizado.');
+    else if (sync.status === 'conflict') profileError.value = 'Perfil salvo neste aparelho, mas outro dispositivo alterou seus dados. Use a barra de sincronização para resolver.';
+    else profileError.value = `Perfil salvo neste aparelho, mas não foi possível enviar para a nuvem: ${sync.error || 'tente de novo mais tarde.'}`;
+  } finally { savingProfile.value = false; }
 };
 
 const onPhotoChange = (event) => {
@@ -161,12 +178,8 @@ const onPhotoChange = (event) => {
     const compressed = canvas.toDataURL('image/jpeg', 0.82);
     
     profileForm.value.photo = compressed;
-    if (!userStore.profile) {
-        userStore.profile = {};
-    }
-    userStore.profile.photo = compressed;
-    
-      persist();
+    userStore.updateProfile({ photo: compressed });
+    persist();
     appStore.showToast('Foto de perfil atualizada.');
   };
   img.onerror = () => { URL.revokeObjectURL(url); appStore.showToast('Não foi possível abrir essa imagem.'); };
