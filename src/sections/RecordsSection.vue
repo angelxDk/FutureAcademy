@@ -1,12 +1,15 @@
 <template>
   <section class="grid gap-6 records-section">
-    <div class="record-document-heading"><div><p class="eyebrow">PÁGINA EM EDIÇÃO</p><p class="text-sm text-medium-emphasis">{{ wordCount }} palavras · {{ draftMessage }}</p></div><v-btn to="/pomodoro" variant="text" size="small" prepend-icon="mdi-timer-outline">Concentrar</v-btn></div>
+    <nav v-if="!workspace.focusMode" class="record-doc-tabs" aria-label="Páginas abertas do caderno">
+      <button v-for="tab in docTabs" :key="tab.id" type="button" class="record-doc-tab" :class="{ 'record-doc-tab--active': tab.active }" :aria-current="tab.active ? 'page' : undefined" :title="tab.title" @click="openDocTab(tab)">{{ tab.title || 'Página sem título' }}</button>
+      <button type="button" class="record-doc-tab record-doc-tab--new" aria-label="Nova página" title="Nova página" @click="newDocPage">+</button>
+    </nav>
     <div v-if="Object.keys(visibleDrafts).length > 0" class="flex flex-wrap gap-2"><span class="text-xs text-medium-emphasis">Rascunhos em aberto:</span><v-btn v-for="(item, key) in visibleDrafts" :key="key" size="x-small" variant="tonal" @click="restoreDraft(key)">{{ item.form.title || 'Página sem título' }}</v-btn></div>
     <div class="glass-card p-6 record-writing-card">
 
       <v-form @submit.prevent="submitRecord">
-        <v-text-field v-model.trim="recordForm.title" label="Título da página" placeholder="Uma ideia, uma aula, um novo trabalho…" variant="outlined" density="compact" hide-details color="primary" required />
-        <details class="record-metadata"><summary>Disciplina, prazo e detalhes <span>· {{ draftMessage }}</span></summary><v-row class="mt-2">
+        <v-text-field v-model.trim="recordForm.title" label="Título da página" persistent-placeholder placeholder="Uma ideia, uma aula, um novo trabalho…" variant="outlined" density="compact" hide-details color="primary" required />
+        <details class="record-metadata"><summary><span>{{ wordCount }} palavras · {{ draftMessage }} · </span><u>+ disciplina e prazo</u></summary><v-row class="mt-2">
           <v-col cols="12" md="2">
             <v-select v-model="recordForm.type" :items="typeOptions" label="Tipo" variant="outlined" density="comfortable" bg-color="transparent" color="primary" />
           </v-col>
@@ -92,12 +95,13 @@ import { uid, createRecordForm } from '../utils/helpers';
 import { exportRecord, sendRecordEmail } from '../utils/exportRecord';
 import { useDebouncedPersist } from '../composables/useDebouncedPersist';
 
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { htmlToPlainText, normalizeEditorHtml, plainTextToHtml } from '../utils/text';
 import { statusOptions, typeOptions } from '../utils/academic';
 import { useSyncStore } from '../stores/useSyncStore';
 
 const route = useRoute();
+const router = useRouter();
 const sync = useSyncStore();
 const recordsStore = useRecordsStore();
 const subjectsStore = useSubjectsStore();
@@ -126,7 +130,7 @@ const recordForm = ref(createRecordForm({ ...blankPage(), ...(draft?.form || {})
 const recordEditId = ref(draft?.editId || '');
 const visibleDrafts = computed(() => workspace.deskMode ? Object.fromEntries(Object.entries(recordsStore.drafts).filter(([key]) => key !== (recordEditId.value || '__new__'))) : recordsStore.drafts);
 const recordEditorHtml = ref(draft?.html || '<p></p>');
-const search = ref(''), filterStatus = ref(''), filterSubject = ref(''), deleteId = ref(''), expandedRecord = ref('');
+const search = ref(typeof route.query.q === 'string' ? route.query.q : ''), filterStatus = ref(''), filterSubject = ref(''), deleteId = ref(''), expandedRecord = ref('');
 const deleteDialog = computed({ get: () => !!deleteId.value, set: value => { if (!value) deleteId.value = ''; } });
 const preview = record => htmlToPlainText(record.contentHtml || plainTextToHtml(record.content || ''));
 const wordCount = computed(() => htmlToPlainText(recordEditorHtml.value).split(/\s+/).filter(Boolean).length);
@@ -250,4 +254,27 @@ onMounted(() => {
   if (route.name === 'records' && route.query.edit && draft?.editId !== route.query.edit) startRecordEdit(route.query.edit);
 });
 watch(() => route.query.edit, id => { if (route.name === 'records' && id) startRecordEdit(id); });
+watch(() => route.query.q, q => {
+  if (route.name !== 'records' || typeof q !== 'string') return;
+  search.value = q;
+  nextTick(() => document.querySelector('.record-library')?.scrollIntoView({ block: 'start' }));
+});
+const docTabs = computed(() => {
+  const current = recordEditId.value ? recordsStore.records.find(r => r.id === recordEditId.value) : null;
+  const recent = [...recordsStore.records].sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))).filter(r => r.id !== current?.id).slice(0, current ? 2 : 3);
+  const tabs = [];
+  if (current) tabs.push({ id: current.id, title: recordForm.value.title || current.title, active: true });
+  else tabs.push({ id: '__new__', title: recordForm.value.title || 'Nova página', active: true });
+  return [...tabs, ...recent.map(r => ({ id: r.id, title: r.title, active: false }))];
+});
+function openDocTab(tab) {
+  if (tab.active) return;
+  if (route.query.edit === tab.id) startRecordEdit(tab.id);
+  else router.push({ name: 'records', query: { edit: tab.id } });
+}
+function newDocPage() {
+  saveDraft();
+  resetRecordForm();
+  if (route.query.edit || route.query.new) router.replace({ name: 'records' });
+}
 </script>
