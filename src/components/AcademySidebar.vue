@@ -1,7 +1,7 @@
 <template>
   <aside id="academy-sidebar" class="academy-sidebar" :class="{ 'academy-sidebar--collapsed': workspace.compactSidebar && !header, 'academy-navigation--header': header }" aria-label="Navegação da academia">
     <div v-if="!header" class="sidebar-heading">
-      <div v-if="!workspace.compactSidebar" class="sidebar-heading__copy"><span>SEU ESPAÇO</span><strong>Biblioteca pessoal</strong></div>
+      <div v-if="!workspace.compactSidebar" class="sidebar-heading__copy sidebar-sr-only"><span>Seu espaço</span><strong>Biblioteca pessoal</strong></div>
       <button class="sidebar-toggle" type="button" :aria-label="workspace.compactSidebar ? 'Expandir menu lateral' : 'Recolher menu lateral'" :title="workspace.compactSidebar ? 'Expandir menu lateral' : 'Recolher menu lateral'" :aria-expanded="!workspace.compactSidebar" aria-controls="academy-navigation" @click="toggle">
         <v-icon :icon="workspace.compactSidebar ? 'mdi-chevron-double-right' : 'mdi-chevron-double-left'" size="20" />
       </button>
@@ -10,17 +10,21 @@
       <div v-for="group in groups" :key="group.title" class="sidebar-group">
         <p v-if="!workspace.compactSidebar && !header" class="sidebar-group__title">{{ group.title }}</p>
         <router-link v-for="id in group.tools" :key="id" :to="{ name: id }" class="sidebar-link" :class="{ 'sidebar-link--active': workspace.active === id }" :aria-current="workspace.active === id ? 'page' : undefined" :aria-label="tool(id).label" :title="tool(id).label">
-          <v-icon :icon="tool(id).icon" size="20" /><span v-if="header || !workspace.compactSidebar">{{ tool(id).label }}</span><span v-if="workspace.active === id && !workspace.compactSidebar" class="sidebar-active-dot" aria-hidden="true" />
+          <v-icon :icon="tool(id).icon" size="20" /><span v-if="header || !workspace.compactSidebar" class="sidebar-link__label">{{ tool(id).label }}</span><span v-if="workspace.active === id && !workspace.compactSidebar && !header && note(id)" class="sidebar-note" aria-hidden="true">{{ note(id) }}</span>
         </router-link>
       </div>
     </nav>
-    <div v-if="!header && !workspace.compactSidebar" class="sidebar-footer"><v-icon icon="mdi-book-open-page-variant-outline" size="19" /><p>Uma ideia de cada vez.<span>Este espaço é seu.</span></p></div>
+    <div v-if="!header && !workspace.compactSidebar" class="sidebar-footer"><p>Uma ideia de cada vez. Este espaço é seu.</p></div>
   </aside>
 </template>
 <script setup>
 import { useWorkspaceStore } from '../stores/useWorkspaceStore';
 import { useSyncStore } from '../stores/useSyncStore';
 import { WORKSPACE_TOOLS } from '../utils/workspace';
+import { useRecordsStore } from '../stores/useRecordsStore';
+import { useAgendaStore } from '../stores/useAgendaStore';
+import { useSubjectsStore } from '../stores/useSubjectsStore';
+import { useTimetableStore } from '../stores/useTimetableStore';
 defineProps({ header: Boolean });
 const workspace = useWorkspaceStore(), sync = useSyncStore();
 const groups = [
@@ -29,9 +33,22 @@ const groups = [
   { title: 'Conectar', tools: ['communities'] }
 ];
 const tool = id => WORKSPACE_TOOLS.find(item => item.id === id);
+const records = useRecordsStore(), agenda = useAgendaStore(), subjects = useSubjectsStore(), timetable = useTimetableStore();
+const plural = (n, one, many) => n ? `${n} ${n === 1 ? one : many}` : '';
+function note(id) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (id === 'records') return plural((records.records || []).filter(r => r.status !== 'concluido').length, 'aberto', 'abertos');
+  if (id === 'agenda') return plural((agenda.events || []).filter(e => (e.date || '') >= today).length, 'próximo', 'próximos');
+  if (id === 'subjects') return plural((subjects.subjects || []).length, 'matéria', 'matérias');
+  if (id === 'timetable') return plural((timetable.timetable || []).filter(t => Number(t.day) === new Date().getDay()).length, 'aula hoje', 'aulas hoje');
+  return '';
+}
 function toggle() { workspace.compactSidebar = !workspace.compactSidebar; sync.persistState(); }
 </script>
 <style scoped>
+.sidebar-sr-only { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.sidebar-link__label { position:relative; z-index:0; }
+.sidebar-note { margin-left:auto; padding-left:8px; font-family:var(--font-hand); font-size:18px; font-weight:600; line-height:1; color:var(--marker-blue); white-space:nowrap; }
 .academy-sidebar { position:sticky; top:20px; align-self:start; background:var(--surface); border:1px solid var(--surface-border); border-radius:18px; padding:17px 12px 12px; max-height:calc(100dvh - 40px); overflow-y:auto; overscroll-behavior-y:auto; scrollbar-width:thin; }
 .sidebar-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 5px 19px; }
 .sidebar-heading__copy { min-width:0; display:flex; flex-direction:column; gap:5px; }

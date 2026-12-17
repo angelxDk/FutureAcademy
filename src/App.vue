@@ -24,26 +24,20 @@
               </div>
               <div class="app-header__titles">
                 <h1 class="app-header__title">Future Academy</h1>
-                <p class="app-header__subtitle">Seu espaço de aprendizado</p>
+                <p class="app-header__subtitle">seu espaço de aprendizado</p>
               </div>
             </div>
 
+            <form class="app-search" role="search" @submit.prevent="runGlobalSearch">
+              <v-icon icon="mdi-magnify" size="18" aria-hidden="true" />
+              <input ref="globalSearchInput" v-model="globalSearch" type="search" placeholder="Buscar no caderno…" aria-label="Buscar no caderno" />
+              <kbd aria-hidden="true">⌘K</kbd>
+            </form>
+
             <div class="app-header__right">
-
-              <v-menu location="bottom end">
-                <template #activator="{ props }">
-                  <button v-bind="props" type="button" class="user-profile-chip" aria-label="Abrir menu da conta">
-                    <v-avatar size="32" class="user-avatar-img"><v-img :src="profile.photo || authUser.photo" :alt="authUser.name" cover /></v-avatar>
-                    <span class="user-profile-name">{{ (profile.name || authUser.name).split(' ')[0] }}</span>
-                    <v-icon icon="mdi-chevron-down" size="16" />
-                  </button>
-                </template>
-                <v-list density="comfortable" rounded="lg" min-width="190" aria-label="Menu da conta">
-                  <v-list-item :to="{ name: 'profile' }" prepend-icon="mdi-account-edit-outline" title="Editar perfil" />
-                  <v-list-item to="/ajuda" prepend-icon="mdi-lifebuoy" title="Ajuda e suporte" />
-                </v-list>
-              </v-menu>
-
+              <button type="button" class="header-icon-btn" :class="{ 'header-icon-btn--on': settings.notificationsEnabled }" :aria-label="notificationsEnabledLabel" :title="notificationsEnabledLabel" @click="enableNotifications">
+                <v-icon :icon="settings.notificationsEnabled ? 'mdi-bell-ring-outline' : 'mdi-bell-outline'" size="20" />
+              </button>
               <button class="theme-toggle" :class="{ 'theme-toggle--light': settings.theme === 'light' }" @click="toggleTheme" :title="settings.theme === 'dark' ? 'Mudar para claro' : 'Mudar para escuro'">
                 <span class="theme-toggle__icon" :key="settings.theme">
                   <!-- Sol (tema light / classic) -->
@@ -69,18 +63,28 @@
                   </svg>
                 </span>
               </button>
-
-              <v-btn variant="outlined" color="primary" prepend-icon="mdi-bell" size="small" @click="enableNotifications">
-                {{ notificationsEnabledLabel }}
-              </v-btn>
-              <v-btn variant="outlined" color="error" prepend-icon="mdi-logout" size="small" @click="showLogoutDialog = true">Sair</v-btn>
+              <v-menu location="bottom end">
+                <template #activator="{ props }">
+                  <button v-bind="props" type="button" class="user-profile-chip" aria-label="Abrir menu da conta">
+                    <v-avatar size="32" class="user-avatar-img"><v-img :src="profile.photo || authUser.photo" :alt="authUser.name" cover /></v-avatar>
+                    <span class="user-profile-name">{{ (profile.name || authUser.name).split(' ')[0] }}</span>
+                    <v-icon icon="mdi-chevron-down" size="16" />
+                  </button>
+                </template>
+                <v-list density="comfortable" rounded="lg" min-width="190" aria-label="Menu da conta">
+                  <v-list-item :to="{ name: 'profile' }" prepend-icon="mdi-account-edit-outline" title="Editar perfil" />
+                  <v-list-item to="/ajuda" prepend-icon="mdi-lifebuoy" title="Ajuda e suporte" />
+                </v-list>
+              </v-menu>
+              <button type="button" class="header-icon-btn header-icon-btn--logout" aria-label="Sair" title="Sair" @click="showLogoutDialog = true">
+                <v-icon icon="mdi-logout" size="19" />
+              </button>
             </div>
           </header>
 
           <div class="academy-shell" :class="{ 'academy-shell--compact': workspace.compactSidebar }">
             <AcademySidebar />
             <div class="academy-main" ref="sectionContent">
-              <SyncStatus />
               <div v-if="authStore.dataLoading" class="glass-card p-8 text-center"><v-progress-circular indeterminate color="primary" /><p class="mt-3">Abrindo seu fichário...</p></div>
               <StudyWorkspace v-else />
               <section v-show="!workspace.focusMode && (!workspace.deskMode || workspace.active === 'focus-music')" class="focus-player-region" aria-label="Música de foco">
@@ -141,7 +145,6 @@
 
 <script setup>
 import PwaStatus from './components/PwaStatus.vue';
-import SyncStatus from './components/SyncStatus.vue';
 import { 
   nextTick, ref, computed, watch, onMounted, onBeforeUnmount 
 } from 'vue';
@@ -171,6 +174,15 @@ async function loadGsap() {
 const syncStore = useSyncStore();
 const workspace = useWorkspaceStore();
 const router = useRouter();
+const globalSearch = ref('');
+const globalSearchInput = ref(null);
+const runGlobalSearch = () => {
+  const q = globalSearch.value.trim();
+  router.push({ name: 'records', query: q ? { q } : {} });
+};
+const focusGlobalSearch = (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && globalSearchInput.value) { event.preventDefault(); globalSearchInput.value.focus(); }
+};
 const route = useRoute();
 const authStore = useAuthStore();
 const appStore = useAppStore();
@@ -306,12 +318,14 @@ onMounted(() => {
   _canvasFocusIn = (e) => { if (e.target.matches('input, textarea, [contenteditable]')) pauseCanvas(); };
   _canvasFocusOut = () => resumeCanvas();
   document.addEventListener('focusin', _canvasFocusIn);
+  window.addEventListener('keydown', focusGlobalSearch);
   document.addEventListener('focusout', _canvasFocusOut);
 });
 
 onBeforeUnmount(() => {
   authStore.cleanup();
   destroy3DScene();
+  window.removeEventListener('keydown', focusGlobalSearch);
   if (_canvasFocusIn) document.removeEventListener('focusin', _canvasFocusIn);
   if (_canvasFocusOut) document.removeEventListener('focusout', _canvasFocusOut);
 });
