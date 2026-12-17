@@ -1,10 +1,10 @@
 <template>
   <section class="grid gap-6 records-section">
+    <div v-if="Object.keys(visibleDrafts).length > 0" class="record-drafts flex flex-wrap items-center gap-2"><span class="text-xs text-medium-emphasis">Rascunhos em aberto:</span><v-btn v-for="(item, key) in visibleDrafts" :key="key" size="x-small" variant="tonal" @click="restoreDraft(key)">{{ item.form.title || 'Página sem título' }}</v-btn></div>
     <nav v-if="!workspace.focusMode" class="record-doc-tabs" aria-label="Páginas abertas do caderno">
       <button v-for="tab in docTabs" :key="tab.id" type="button" class="record-doc-tab" :class="{ 'record-doc-tab--active': tab.active }" :aria-current="tab.active ? 'page' : undefined" :title="tab.title" @click="openDocTab(tab)">{{ tab.title || 'Página sem título' }}</button>
       <button type="button" class="record-doc-tab record-doc-tab--new" aria-label="Nova página" title="Nova página" @click="newDocPage">+</button>
     </nav>
-    <div v-if="Object.keys(visibleDrafts).length > 0" class="flex flex-wrap gap-2"><span class="text-xs text-medium-emphasis">Rascunhos em aberto:</span><v-btn v-for="(item, key) in visibleDrafts" :key="key" size="x-small" variant="tonal" @click="restoreDraft(key)">{{ item.form.title || 'Página sem título' }}</v-btn></div>
     <div class="glass-card p-6 record-writing-card">
 
       <v-form @submit.prevent="submitRecord">
