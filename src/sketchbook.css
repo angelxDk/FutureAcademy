@@ -397,3 +397,12 @@ html[data-theme='dark'] { --soft-shadow: 0 1px 2px #0006, 0 10px 28px -14px #000
   .app-root .app-header__mark { width: 36px !important; height: 36px !important; font-size: 22px !important; }
   .app-root .app-header__right .header-icon-btn:not(.header-icon-btn--logout) { display: none; }
 }
+
+/* Rodada 4 · correções da Mesa de estudo */
+.app-root .record-drafts { margin-bottom: 4px; }
+.app-root .record-drafts > span { font-family: var(--font-hand); font-size: 17px !important; color: var(--marker-pink) !important; }
+.app-root .record-drafts .v-btn { max-width: 260px; }
+.app-root .record-drafts .v-btn .v-btn__content { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.app-root .notebook-editor__paper .tiptap blockquote { background: transparent !important; border-left: 2px solid color-mix(in srgb, var(--marker-blue) 45%, transparent) !important; padding: 0 0 0 16px !important; margin: 0 0 30px !important; color: var(--app-text); }
+.app-root .record-drafts .v-btn { max-width: 260px !important; min-width: 0 !important; }
+.app-root .record-drafts .v-btn .v-btn__content { min-width: 0; max-width: 100%; }
