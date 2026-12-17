@@ -99,6 +99,8 @@
 .desk-notebook-toggle:focus-visible,.desk-support-tabs button:focus-visible { outline:2px solid rgb(var(--gold-500)); outline-offset:-2px; }
 .app-root .binder-workspace--desk .workspace-resize { flex:none; padding:0; font-size:12px; }
 .app-root .binder-workspace--desk .binder-panel__bar { padding:4px 12px; }
+.app-root .binder-workspace--desk .binder-body,.app-root .binder-workspace--desk .binder-body__main { display:flex; flex-direction:column; flex:1; min-height:0; }
+.app-root .binder-workspace--desk .binder-sync { flex:none; }
 .app-root .binder-workspace--desk .binder-panels { flex:1; height:auto; min-height:540px; padding-top:0; padding-bottom:0; grid-template-rows:minmax(0,1fr); gap:16px; }
 .app-root .binder-workspace--desk .binder-panels--1 { grid-template-columns:minmax(0,1fr); }
 .app-root .binder-workspace--desk .binder-panel { border:1px solid var(--surface-border); border-radius:12px; background:var(--notebook-paper); overflow:clip; }
